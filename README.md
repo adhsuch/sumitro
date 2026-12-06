@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://openmoji.org/data/color/svg/1F6D1.svg" width="72" alt="stop sign" />
-  <h1>SUMITRO × ARTEX</h1>
-  <p><strong>Preemptive Online Gambling Defense + Autonomous Dual-Graph Threat Intelligence</strong></p>
+  <h1>SUMITRO</h1>
+  <p><strong>Preemptive Online Gambling Defense & Autonomous Dual-Graph Threat Intelligence Platform</strong></p>
   <p><em>One Block, Thousand Futures Secured!</em></p>
 
   ![Go](https://img.shields.io/badge/Go-1.25%2B-00ADD8?style=flat-square)
@@ -13,34 +13,39 @@
 
 ---
 
-## Ringkasan Platform
+## Tentang SUMITRO
 
-Repository ini menggabungkan dua sistem yang saling melengkapi menjadi satu platform pertahanan & intelijen anti-judi online (judol) yang jauh lebih kuat:
+**SUMITRO** adalah platform pertahanan proaktif dan intelijen ancaman anti-judi online (judol) end-to-end. Mulai dari database kosong (cold-start), SUMITRO mendeteksi situs judol secara real-time, memblokir domain saudara (sibling/mirror) secara preemptif sebelum pernah dikunjungi siapa pun, memetakan jaringan sindikat secara otonom di dalam sandbox, merekam bukti HTTP terverifikasi untuk laporan Komdigi/ISP/Bank, dan menyiarkan pemblokiran ke seluruh perangkat terhubung dalam hitungan detik.
 
-1. **SUMITRO (Core Detection & Real-time Edge Blocker)** — Deteksi 2-layer (**Layer 1** deterministic infrastructure fingerprinting & bulk-registration burst scoring + **Layer 2** Vision bootstrap) dengan propagasi blokir real-time via WebSocket (`LISTEN/NOTIFY`) ke **Chrome Extension MV3** (`declarativeNetRequest`) dan halaman blokir yang menjelaskan alasan blokir (`matched_fields`).
-2. **ARTEX (`artex/` — Autonomous Multi-Agent Intel & Evidence Engine)** — Platform multi-agent berbasis **Dual-Graph** (**Asset Graph** + **Exploration Graph**), **MITM Traffic Recorder**, **Evidence Store**, **Multi-LLM Pool & Failover**, **Sandboxed Workers**, serta **Next.js Operator Dashboard**.
+---
 
-**Kenapa digabung?**
-- **SUMITRO** sangat cepat memblokir situs di browser user secara real-time, tapi awalnya pasif menunggu user mengunjungi situs baru dan hanya menyimpan tabel flat.
-- **ARTEX** melengkapi SUMITRO dengan investigasi otonom di sandbox untuk memetakan seluruh jaringan sindikat (mirror domain, subdomain, redirect chain, IP bersama, payment gateway), merekam bukti HTTP lengkap untuk laporan Komdigi/ISP/Bank, menyediakan rotasi Multi-LLM, dan langsung memberi dashboard operator siap pakai.
+## Fitur Utama SUMITRO
 
-> Baca blueprint teknis lengkapnya di [**`docs/ARCHITECTURE_INTEGRATION.md`**](docs/ARCHITECTURE_INTEGRATION.md).
+- **Preemptive Layer 1 Detection (Deterministik, Tanpa ML)** — Ekstraksi fingerprint infrastruktur (hosting IP, ASN, nameserver, registrar, TLD, tanggal registrasi) dan deteksi *bulk-registration burst* yang menghasilkan `matched_fields` transparan sehingga setiap blokir selalu dapat dijelaskan.
+- **Layer 2 Vision Bootstrap & Feedback Loop (`L2 → L1`)** — Konfirmasi visual otomatis berbasis Gemini Vision untuk domain baru yang langsung menyemai cluster Layer 1 secara asynchronous.
+- **Real-time Browser Blocking (Chrome MV3)** — Pemblokiran instan menggunakan `declarativeNetRequest`, propagasi WebSocket (`LISTEN/NOTIFY`) dengan fallback polling 3 detik, perlindungan hasil pencarian, halaman blokir interaktif dalam bahasa Indonesia, serta pelaporan false-positive instan.
+- **Autonomous Multi-Agent Syndicate Investigation** — Planner dan worker otonom di dalam container sandbox terisolasi (`sandbox/` & `egress-guard/`) untuk melacak mirror domain, subdomain, rantai redirect, shared hosting/CDN, dan endpoint pembayaran secara otomatis.
+- **Dual-Graph Threat Intelligence** — Pemetaan terpisah namun terhubung antara **Asset Graph** (`root_domain → subdomain → ip → service → endpoint`) dan **Exploration Graph** (`goal → intent → fact → finding`) dengan jejak audit penuh.
+- **Verifiable HTTP Traffic & Evidence Engine** — Perekaman traffic MITM dan penyimpanan bukti request/response mentah lengkap dengan generator laporan siap kirim untuk B2G (Komdigi) dan B2B (ISP/Bank/e-Wallet).
+- **Multi-LLM Pool & Failover** — Rotasi multi-provider LLM, failover otomatis, cache fallback offline, serta dukungan model lokal (Ollama) tanpa ketergantungan pada satu API key tunggal.
+- **Operator Command Center (Next.js Dashboard)** — Antarmuka web untuk memantau metrik Cold-Start (`L2 confirmations → L1 preemptive catches`), daftar domain & cluster siblings, grafik aset sindikat, traffic & bukti, approval gate, serta antrean false-positive.
 
 ---
 
 ## Daftar Isi
 
 - [Struktur Repository](#struktur-repository)
-- [Arsitektur Gabungan](#arsitektur-gabungan)
+- [Arsitektur SUMITRO](#arsitektur-sumitro)
 - [Quick Start (Menjalankan Lokal)](#quick-start-menjalankan-lokal)
-  - [1. Jalankan SUMITRO API & Database](#1-jalankan-sumitro-api--database)
+  - [1. Jalankan SUMITRO Core API & Database](#1-jalankan-sumitro-core-api--database)
   - [2. Pasang Chrome Extension (Blocker)](#2-pasang-chrome-extension-blocker)
-  - [3. Jalankan ARTEX Autonomous Intel Engine](#3-jalankan-artex-autonomous-intel-engine)
-  - [4. Aktifkan Bridge SUMITRO ↔ ARTEX](#4-aktifkan-bridge-sumitro--artex)
+  - [3. Jalankan SUMITRO Intel Engine & Dashboard](#3-jalankan-sumitro-intel-engine--dashboard)
+  - [4. Aktifkan Bridge Internal](#4-aktifkan-bridge-internal)
 - [Panduan Implementasi untuk Tim](#panduan-implementasi-untuk-tim)
 - [Ringkasan API SUMITRO](#ringkasan-api-sumitro)
 - [Environment Variables](#environment-variables)
 - [Dokumentasi Teknis](#dokumentasi-teknis)
+- [Pendiri](#pendiri)
 - [Keamanan & Lisensi](#keamanan--lisensi)
 
 ---
@@ -49,75 +54,73 @@ Repository ini menggabungkan dua sistem yang saling melengkapi menjadi satu plat
 
 ```text
 sumitro/
-├── core/                       # Core Detection Engine SUMITRO (Go stdlib-only)
-│   ├── contract.go             # Kontrak Verdict (portabel ke Chrome / Android VpnService)
-│   ├── feedback.go             # Loop umpan balik Layer 2 -> Layer 1 cluster seeding
+├── core/                       # Core Detection Engine (Go stdlib-only, portabel ke Chrome & Android)
+│   ├── contract.go             # Kontrak Verdict (seam tunggal Core -> Blocker)
+│   ├── feedback.go             # Feedback loop Layer 2 -> Layer 1 cluster seeding
 │   ├── layer1/                 # Fingerprint extractor, cluster matcher, burst & fillrate
 │   └── layer2/                 # Vision client (Gemini), verdict decider, cache fallback
 ├── api/                        # SUMITRO HTTP & WebSocket API (:8000)
 ├── db/                         # PostgreSQL/Supabase schema, fixtures, repositories
-├── blocker/                    # Chrome Extension Manifest V3 (declarativeNetRequest + UI)
+├── blocker/                    # Chrome Extension Manifest V3 (declarativeNetRequest + Block Page)
 ├── scripts/                    # Utilitas bootstrap_run & fillrate_report
-├── integration/                # Bridge Go (SUMITRO <-> ARTEX HTTP client & contracts)
+├── integration/                # Internal Service Bridge (Core API <-> Intel Engine)
 │   └── bridge.go               # TriggerInvestigation() & FeedBackToSumitro()
-├── artex/                      # Autonomous Multi-Agent Intel Engine (:8787)
-│   ├── agent/                  # Planner, worker orchestration, budgets, hypothesis ledger
+├── artex/                      # Autonomous Intel Engine, Dual-Graph DB & Operator Dashboard (:8787)
+│   ├── agent/                  # Planner, multi-agent workers, budgets, hypothesis ledger
 │   ├── db/                     # Dual-Graph storage (Asset Graph + Exploration Graph)
 │   ├── enrich/                 # Asset & DNS/infrastructure enrichment
 │   ├── evidence/ & traffic/    # MITM traffic capture & verifiable HTTP receipts
 │   ├── guard/ & egress-guard/  # Scope rules, approval gates, egress controls
 │   ├── llmpool/                # Multi-provider LLM rotation & failover (termasuk Ollama)
-│   ├── report/                 # Generator laporan bukti
+│   ├── report/                 # Generator laporan bukti B2G/B2B
 │   ├── sandbox/                # Isolasi container worker
-│   └── web/                    # Next.js Operator Dashboard
-├── docs/                       # PRD, Epics, Tasks, API Docs, Deploy Docs, Integration Blueprint
+│   └── web/                    # Next.js Operator Command Center
+├── docs/                       # PRD, Epics, Tasks, API Docs, Deploy Docs, Architecture Blueprint
 │   ├── AI_ORCHESTRATION.md     # Playbook orkestrasi AI Agent & Subagent untuk eksekusi tasks
 │   └── agents/                 # Definisi role & prompt subagent terpisah (00 s/d 06)
 ├── AGENTS.md                   # Entry-point konteks AI model (aturan keras, routing, verifikasi)
-├── .env.example                # Template environment variable SUMITRO + ARTEX Bridge
+├── .env.example                # Template environment variable
 ├── go.mod / go.sum             # Go module `sumitro`
-└── RELEASES.md                 # Catatan rilis SUMITRO
+└── RELEASES.md                 # Catatan rilis
 ```
 
 ---
 
-## Arsitektur Gabungan
+## Arsitektur SUMITRO
 
 ```mermaid
 flowchart LR
     USER["User Browser + Chrome Extension (blocker/)"]
-    SAPI["SUMITRO API (:8000) + L1/L2 Engine (core/)"]
-    BR["Integration Bridge (integration/bridge.go)"]
-    ART["ARTEX Engine (:8787) — Planner, Sandboxed Workers & Dual-Graph"]
-    UI["Operator Dashboard (artex/web/) + Evidence Reports"]
+    SAPI["SUMITRO Core API (:8000) + L1/L2 Engine (core/)"]
+    BR["Internal Bridge (integration/bridge.go)"]
+    INTEL["SUMITRO Intel Engine (:8787) — Planner, Sandboxed Workers & Dual-Graph"]
+    UI["Operator Command Center (artex/web/) + Evidence Reports"]
 
     USER <-->|"WS /realtime & /check"| SAPI
     SAPI -->|"L2 Confirmed Judol"| BR
-    BR -->|"POST /api/tasks"| ART
-    ART --> UI
-    ART -->|"Discovered Mirror / Sibling Domains"| BR
+    BR -->|"POST /api/tasks"| INTEL
+    INTEL --> UI
+    INTEL -->|"Discovered Mirror / Sibling Domains"| BR
     BR -->|"POST /api/v1/fingerprint (Preemptive Block)"| SAPI
 ```
 
-**5 Pilar Kolaborasi Utama:**
-1. **Closed-Loop Discovery**: Domain yang terkonfirmasi di SUMITRO Layer 2 otomatis memicu investigasi ARTEX untuk melacak mirror/sibling domain dan mengirimnya kembali ke SUMITRO Layer 1.
-2. **Dual-Graph Syndicate Mapping**: ARTEX memetakan relasi `root_domain → subdomain → ip → service → endpoint` sehingga pola sindikat terlihat utuh.
-3. **Court-Grade Evidence**: Bukti HTTP request/response dari `artex/traffic/` dan `artex/evidence/` memperkuat laporan ke Komdigi, ISP, dan bank/e-wallet.
-4. **Multi-LLM Resilience**: `artex/llmpool/` menghilangkan ketergantungan pada satu API key tunggal.
-5. **Sandboxed Execution**: Semua probing situs judol berjalan di container terisolasi (`artex/sandbox/` & `artex/egress-guard/`) dengan guardrail ketat.
+**Alur Kerja Closed-Loop:**
+1. Domain baru yang belum dikenal dianalisis oleh **Layer 2 Vision** dan langsung menyemai cluster **Layer 1** serta menyiarkan blokir ke seluruh browser via WebSocket.
+2. Konfirmasi Layer 2 secara otomatis memicu **Intel Engine** di container sandbox untuk memetakan seluruh jaringan sindikat (mirror, redirect, IP bersama, endpoint pembayaran) ke dalam **Dual-Graph** sambil merekam bukti HTTP.
+3. Setiap domain mirror/sibling baru yang ditemukan langsung dikirim kembali ke **Layer 1** sehingga terblokir secara preemptif sebelum pernah diakses pengguna.
 
 ---
 
 ## Quick Start (Menjalankan Lokal)
 
 **Prasyarat:**
-- **Go 1.25+** (untuk SUMITRO API)
-- **PostgreSQL / Supabase** (untuk SUMITRO)
-- **Docker & Docker Compose** (untuk menjalankan ARTEX Engine + Runner + Sandbox)
+- **Go 1.25+**
+- **PostgreSQL / Supabase**
+- **Docker & Docker Compose**
 - **Google Chrome** (untuk memuat unpacked extension `blocker/`)
-- **Gemini API Key** (dan opsional provider LLM lain untuk ARTEX)
+- **Gemini API Key** (dan opsional provider LLM tambahan untuk Multi-LLM Pool)
 
-### 1. Jalankan SUMITRO API & Database
+### 1. Jalankan SUMITRO Core API & Database
 
 ```bash
 # 1. Konfigurasi environment
@@ -141,7 +144,7 @@ Verifikasi API berjalan:
 curl http://localhost:8000/api/v1/blocklist
 ```
 
-Jalankan unit test SUMITRO (tidak membutuhkan DB live atau API key):
+Jalankan unit test (tidak membutuhkan DB live atau API key):
 ```bash
 go build ./...
 go vet ./...
@@ -155,7 +158,7 @@ go test ./...
 3. Klik **Load unpacked** → pilih folder `blocker/`.
 4. Pastikan `blocker/lib/config.js` mengarah ke `http://localhost:8000/api/v1`.
 
-### 3. Jalankan ARTEX Autonomous Intel Engine
+### 3. Jalankan SUMITRO Intel Engine & Dashboard
 
 ```bash
 cd artex
@@ -166,7 +169,7 @@ cp .env.example .env
 docker compose build artex artex-runner
 docker compose --profile build-only build artex-worker artex-egress-proxy
 
-# Jalankan PostgreSQL, panel ARTEX (:8787), dan runner
+# Jalankan PostgreSQL, Operator Dashboard (:8787), dan sandbox runner
 docker compose up -d
 ```
 
@@ -176,51 +179,51 @@ docker compose logs artex | grep "Setup token"
 ```
 *(Panduan troubleshooting & Docker Desktop Windows/macOS tersedia di [`artex/INSTALL.md`](artex/INSTALL.md).)*
 
-### 4. Aktifkan Bridge SUMITRO ↔ ARTEX
+### 4. Aktifkan Bridge Internal
 
-1. Setelah login ke panel ARTEX (`http://localhost:8787`), buat API token dan konfigurasi profil LLM di **System → LLM**.
-2. Kembali ke `.env` di root `sumitro/` dan isi:
+1. Setelah login ke Operator Dashboard (`http://localhost:8787`), buat API token dan konfigurasi profil LLM di **System → LLM**.
+2. Isi konfigurasi bridge pada `.env` di root `sumitro/`:
    ```env
    ARTEX_BASE_URL=http://localhost:8787
-   ARTEX_API_TOKEN=<token-dari-artex>
+   ARTEX_API_TOKEN=<token-dari-dashboard>
    SUMITRO_BASE_URL=http://localhost:8000/api/v1
    ```
-3. Gunakan package [`integration`](integration/bridge.go) untuk menyambungkan event Layer 2 SUMITRO ke ARTEX dan umpan balik domain temuan ARTEX ke SUMITRO.
+3. Gunakan package [`integration`](integration/bridge.go) untuk mengaktifkan loop otomatis antara Core API dan Intel Engine.
 
 ---
 
 ## Panduan Implementasi untuk Tim
 
-Agar semua anggota tim bisa langsung bergerak paralel tanpa saling tabrakan, ikuti pembagian ownership dan checklist berikut:
+Pembagian tanggung jawab dan checklist implementasi per tim:
 
 ### 1. Tim Backend & Core Engine (`core/`, `api/`, `db/`, `integration/`)
-- **Aturan Emas (`core/`):** `core/` **tidak boleh** mengimpor kode Chrome, WebSocket, atau UI (jaga portabilitas ke Android `VpnService`).
-- **Tugas Prioritas:**
-  - [ ] Sambungkan `integration.NewBridge(integration.ConfigFromEnv()).TriggerInvestigation(...)` di `api/main.go` (dalam goroutine background) saat `layer2.Decide` mengonfirmasi `is_judol == true`.
-  - [ ] Tambahkan endpoint penerima webhook (mis. `POST /api/v1/intel/ingest`) agar ARTEX bisa mengirim batch domain mirror + `evidence_ref` sekaligus ke Layer 1.
-  - [ ] Tambahkan middleware API Key / JWT untuk seluruh route `/api/v1/*` sebelum deployment publik.
+- **Aturan Emas (`core/`):** `core/` **tidak boleh** mengimpor kode Chrome, WebSocket, DB driver, atau UI agar tetap portabel ke Android `VpnService`.
+- **Checklist:**
+  - [ ] Sambungkan `integration.NewBridge(integration.ConfigFromEnv()).TriggerInvestigation(...)` di `api/main.go` (goroutine background) saat `layer2.Decide` mengonfirmasi `is_judol == true`.
+  - [ ] Tambahkan endpoint batch ingest (`POST /api/v1/intel/ingest`) agar domain mirror + referensi bukti masuk langsung ke Layer 1 dan tersiar via `/realtime`.
+  - [ ] Tambahkan middleware API Key / JWT pada seluruh route `/api/v1/*` sebelum rilis publik.
 
-### 2. Tim AI, Agent & Recon (`artex/agent/`, `artex/skills/`, `artex/llmpool/`, `core/layer2/`)
-- **Tugas Prioritas:**
-  - [ ] Buat custom skill/playbook di `artex/skills/` khusus investigasi jaringan judol (DNS/WHOIS pivot, redirect tracer, mirror finder, deteksi keyword/payment gateway).
-  - [ ] Konfigurasi guardrail di `artex/guard/` agar worker hanya melakukan **reconnaissance & pengumpulan bukti** (non-destruktif, patuh hukum).
-  - [ ] Integrasikan `artex/llmpool/` agar rotasi multi-LLM & failover bisa dipakai bersama oleh Layer 2 Vision dan ARTEX Workers.
+### 2. Tim AI, Agent & Threat Intel (`artex/agent/`, `artex/skills/`, `artex/llmpool/`, `core/layer2/`)
+- **Checklist:**
+  - [ ] Buat playbook recon khusus judol di `artex/skills/` (DNS/WHOIS pivot, pelacakan redirect, identifikasi mirror domain, pemetaan payment gateway).
+  - [ ] Konfigurasi guardrail di `artex/guard/` agar worker hanya melakukan **reconnaissance & pengumpulan bukti non-destruktif**.
+  - [ ] Hubungkan `artex/llmpool/` agar rotasi multi-LLM & failover mendukung analisis Layer 2 dan worker investigasi.
 
 ### 3. Tim Browser Extension & Mobile Blocker (`blocker/`)
-- **Tugas Prioritas:**
-  - [ ] Pastikan `blocker/` menampilkan metadata tambahan jika domain berasal dari hasil investigasi ARTEX (mis. badge/keterangan cluster sindikat & link ringkasan bukti).
-  - [ ] Jaga agar extension **tidak pernah** menyimpan kredensial database langsung (semua akses tetap lewat SUMITRO API).
+- **Checklist:**
+  - [ ] Tampilkan informasi tambahan di halaman blokir jika domain berasal dari pemetaan jaringan sindikat (cluster siblings & ringkasan bukti).
+  - [ ] Pastikan extension **tidak pernah** menyimpan kredensial database langsung (semua akses melalui SUMITRO API).
   - [ ] Siapkan adapter berikutnya (Android `VpnService`) mengikuti kontrak `core/contract.go`.
 
 ### 4. Tim Frontend & Operator Dashboard (`artex/web/`)
-- **Tugas Prioritas:**
-  - [ ] Kustomisasi tampilan dashboard ARTEX (`artex/web/`) dengan widget status SUMITRO (`GET /api/v1/bootstrap/latest`, total domain terblokir L1 vs L2, dan antrean laporan false-positive).
-  - [ ] Manfaatkan visualisasi Asset Graph & Evidence Viewer bawaan ARTEX untuk menyajikan peta sindikat dan export laporan B2G/B2B (`artex/report/`).
+- **Checklist:**
+  - [ ] Tambahkan panel metrik Cold-Start (`GET /api/v1/bootstrap/latest`), daftar domain L1/L2, detail cluster siblings, dan antrean review false-positive.
+  - [ ] Integrasikan tampilan Asset Graph, Evidence Viewer, dan export laporan B2G/B2B (`artex/report/`).
 
 ### 5. Tim DevOps & Security (`artex/sandbox/`, `artex/egress-guard/`, `docs/API_DEPLOY_DOCS.md`)
-- **Tugas Prioritas:**
-  - [ ] Buat `docker-compose` terpadu di root untuk menyalakan SUMITRO API + ARTEX + PostgreSQL dalam satu jaringan internal.
-  - [ ] Perketat origin check WebSocket (`api/realtime.go`), batasi CORS, dan aktifkan `artex/egress-guard/` agar worker tidak membocorkan IP internal saat mengakses situs judol.
+- **Checklist:**
+  - [ ] Satukan orkestrasi Docker Compose di root (SUMITRO Core API + Intel Engine + PostgreSQL) dalam satu jaringan internal.
+  - [ ] Perketat origin check WebSocket (`api/realtime.go`), batasi CORS, dan aktifkan `artex/egress-guard/` untuk isolasi penuh worker.
 
 ### Alur Git Tim
 - Ikuti panduan branch, Conventional Commits, dan PR review di [`docs/GIT_TIPS.md`](docs/GIT_TIPS.md).
@@ -260,25 +263,35 @@ Salin `.env.example` ke `.env` (file `.env` sudah masuk `.gitignore` — **janga
 | `GEMINI_API_KEY` | Untuk `/analyze` | Kunci API Vision Layer 2 (jika kosong, `/analyze` fallback ke stub) |
 | `GEMINI_MODEL` | Opsional | Override model vision (default `gemini-2.0-flash`) |
 | `GEMINI_CACHE_DIR` | Opsional | Direktori cache fallback verdict jika panggilan live gagal |
-| `ARTEX_BASE_URL` | Untuk Bridge | URL panel/API ARTEX (default `http://localhost:8787`) |
-| `ARTEX_API_TOKEN` | Untuk Bridge | API token ARTEX untuk memicu investigasi otonom |
-| `SUMITRO_BASE_URL` | Untuk Bridge | URL base API SUMITRO (default `http://localhost:8000/api/v1`) |
+| `ARTEX_BASE_URL` | Untuk Intel Engine | URL internal Intel Engine (default `http://localhost:8787`) |
+| `ARTEX_API_TOKEN` | Untuk Intel Engine | API token internal untuk memicu investigasi otonom |
+| `SUMITRO_BASE_URL` | Untuk Bridge | URL base Core API SUMITRO (default `http://localhost:8000/api/v1`) |
 
 ---
 
 ## Dokumentasi Teknis
 
 - **AI Context & Agent Orchestration**: [`AGENTS.md`](AGENTS.md) · [`docs/AI_ORCHESTRATION.md`](docs/AI_ORCHESTRATION.md) · [`docs/agents/`](docs/agents/)
-- **Integrasi SUMITRO × ARTEX**: [`docs/ARCHITECTURE_INTEGRATION.md`](docs/ARCHITECTURE_INTEGRATION.md)
+- **Arsitektur Sistem**: [`docs/ARCHITECTURE_INTEGRATION.md`](docs/ARCHITECTURE_INTEGRATION.md)
 - **Product Requirements Document (PRD)**: [`docs/PRD.md`](docs/PRD.md)
 - **Epics & Task Backlog**: [`docs/EPICS.md`](docs/EPICS.md) · [`docs/TASKS.md`](docs/TASKS.md)
 - **API Reference & Deploy Notes**: [`docs/API_DOCS.md`](docs/API_DOCS.md) · [`docs/API_DEPLOY_DOCS.md`](docs/API_DEPLOY_DOCS.md)
 - **Panduan Git Tim**: [`docs/GIT_TIPS.md`](docs/GIT_TIPS.md)
-- **Dokumentasi ARTEX Engine**: [`artex/README.md`](artex/README.md) · [`artex/INSTALL.md`](artex/INSTALL.md) · [`artex/docs/ARCHITECTURE.md`](artex/docs/ARCHITECTURE.md)
+- **Dokumentasi Intel Engine**: [`artex/INSTALL.md`](artex/INSTALL.md) · [`artex/docs/ARCHITECTURE.md`](artex/docs/ARCHITECTURE.md)
+
+---
+
+## Pendiri
+
+SUMITRO didirikan oleh:
+
+- **Ibrahim Ferizarizqi Permana**
+- **Adham Sachadeva Purwadi**
+- **Ahmad Rafli**
 
 ---
 
 ## Keamanan & Lisensi
 
-- **Keamanan**: Sebelum mengekspos API SUMITRO ke internet publik, wajib pasang autentikasi API Key/JWT, batasi CORS, dan perketat origin WebSocket (`docs/API_DEPLOY_DOCS.md`). Pastikan ARTEX worker selalu berjalan dengan sandbox & guardrail aktif (`artex/SECURITY.md`).
-- **Lisensi**: Komponen `artex/` menggunakan lisensi **GNU Affero General Public License v3.0 (AGPL-3.0)** sesuai [`artex/LICENSE`](artex/LICENSE). Pastikan seluruh penggunaan dan distribusi mematuhi ketentuan lisensi tersebut.
+- **Keamanan**: Sebelum mengekspos API ke internet publik, wajib pasang autentikasi API Key/JWT, batasi CORS, dan perketat origin WebSocket (`docs/API_DEPLOY_DOCS.md`). Pastikan worker investigasi selalu berjalan dengan sandbox & guardrail aktif (`artex/SECURITY.md`).
+- **Lisensi**: Direktori `artex/` tunduk pada lisensi **GNU Affero General Public License v3.0 (AGPL-3.0)** sebagaimana tercantum pada [`artex/LICENSE`](artex/LICENSE).
