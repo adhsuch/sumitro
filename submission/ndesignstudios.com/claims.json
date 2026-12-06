@@ -1,0 +1,48 @@
+{
+  "submission_id": "SUB-000125",
+  "team": "SUMITRO x ARTEX",
+  "seed_domain": "ndesignstudios.com",
+  "category_claim": "judol",
+  "found_at": "2026-12-06T12:40:00+07:00",
+  "claims": [
+    {
+      "item_code": "EVID_BASIC",
+      "evidence_page": 3
+    },
+    {
+      "item_code": "EVID_ACTIVE",
+      "evidence_page": 3
+    },
+    {
+      "item_code": "EVID_KEYWORD",
+      "evidence_page": 4
+    },
+    {
+      "item_code": "EVID_FINGERPRINT",
+      "evidence_page": 5
+    },
+    {
+      "item_code": "KLASTER_SIG2",
+      "evidence_page": 6
+    },
+    {
+      "item_code": "LEGAL_CLAIM",
+      "evidence_page": 6
+    }
+  ],
+  "tools_used": [
+    "curl",
+    "dig",
+    "rdap.org",
+    "whois (Team Cymru)",
+    "openssl",
+    "SUMITRO core/layer1 extractor"
+  ],
+  "ai_used": [
+    "deepseek/deepseek-v4.1-flash:uncensored via Netra (api.netraruntime.com)"
+  ],
+  "cluster_claim": [
+    "zqq.bio",
+    "simpan369.site"
+  ]
+}
